@@ -1,0 +1,22 @@
+[client]
+toolbarMode = "minimal"
+
+[theme]
+font = "sans serif"
+baseRadius = "0.5rem"
+
+[theme.light]
+primaryColor = "#155773"
+backgroundColor = "#FAFCFD"
+secondaryBackgroundColor = "#EDF3F7"
+textColor = "#192D40"
+borderColor = "#CCDAE5"
+linkColor = "#155773"
+
+[theme.dark]
+primaryColor = "#2D6589"
+backgroundColor = "#111D2A"
+secondaryBackgroundColor = "#1D2D3D"
+textColor = "#F0F5FA"
+borderColor = "#475A6D"
+linkColor = "#AAD9F1"

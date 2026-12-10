@@ -71,6 +71,12 @@ web_modules/
 !.env.example
 venv/
 
+# Python y secretos locales
+__pycache__/
+*.py[cod]
+/.streamlit/secrets.toml
+/.aws/credentials
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache
