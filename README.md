@@ -98,7 +98,7 @@ GIF muestra la ejecución automatizada de los scripts de Node.js extrayendo, lim
 
 * **Ingesta y Backend:** Node.js, JavaScript, Axios, Cheerio.
 
-* **Procesamiento y Visualización:** Python 3, Pandas, Plotly Express, Streamlit.
+* **Procesamiento y Visualización:** Python 3, Pandas y Streamlit.
 
 * **Base de Datos:** PostgreSQL (Alojado en Neon.tech Serverless).
 
@@ -203,28 +203,30 @@ Ejecuta esta consulta SQL en tu gestor de base de datos para crear la tabla requ
 ```sql
 
 CREATE TABLE ofertas_laborales (
-
-id SERIAL PRIMARY KEY,
-
-titulo VARCHAR(255) NOT NULL,
-
-url TEXT UNIQUE NOT NULL,
-
-tecnologias_requeridas TEXT[],
-
-fecha_extraccion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-
-estado VARCHAR(50) DEFAULT 'abierta',
-
-portal VARCHAR(50) DEFAULT 'Chumi'
-
+    id SERIAL PRIMARY KEY,
+    portal VARCHAR(50) DEFAULT 'Chumi',
+    url TEXT UNIQUE NOT NULL,
+    titulo VARCHAR(255) NOT NULL,
+    estado VARCHAR(50) DEFAULT 'abierta',
+    fecha_publicacion DATE,
+    fecha_extraccion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    tecnologias_requeridas TEXT[],
+    habilidades_blandas TEXT[],
+    experiencia_min_anios NUMERIC(4,1),
+    experiencia_max_anios NUMERIC(4,1)
 );
 
 ```
 
   
 
+En bases existentes, aplica [la migración de habilidades blandas](migrations/001_habilidades_blandas.sql), [la migración de fecha de publicación](migrations/002_fecha_publicacion.sql) y [la migración de experiencia](migrations/003_experiencia.sql) antes de ejecutar la ingesta. Las ofertas existentes se completan al volver a procesarse si la fuente entrega esos datos.
+
 ### 6. Ejecutar el Proyecto
+
+- `ingesta/` reúne los extractores y la conexión a PostgreSQL. Los diccionarios compartidos están en `ingesta/catalogos/`.
+- `analisis/` reúne el dashboard, sus recursos y el script de análisis por consola.
+- `migrations/` contiene las migraciones de PostgreSQL.
 
   
 
@@ -234,9 +236,9 @@ Para realizar la extracción de datos:
 
 ```bash
 
-node index.js
+npm run ingesta:chumi
 
-node getonboard.js
+npm run ingesta:getonboard
 
 ```
 
@@ -248,9 +250,11 @@ Para levantar el Dashboard interactivo en tu navegador local:
 
 ```bash
 
-streamlit run dashboard.py
+python -m streamlit run analisis/main.py
 
 ```
+
+El despliegue existente de Streamlit puede seguir apuntando a `dashboard.py` en la raíz. Para ejecutar el análisis por consola, usa `python analisis/analytics.py`.
 
   
 
