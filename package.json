@@ -2,8 +2,10 @@
   "name": "mercado-laboral-pipeline",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "ingesta/chumi.js",
   "scripts": {
+    "ingesta:chumi": "node ingesta/chumi.js",
+    "ingesta:getonboard": "node ingesta/getonboard.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

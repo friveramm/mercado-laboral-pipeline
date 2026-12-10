@@ -1,4 +1,5 @@
-require('dotenv').config();
+const path = require('node:path');
+require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { Pool } = require('pg');
 
 // Configura el pool de conexiones usando variables de entorno y activa SSL
@@ -40,7 +41,7 @@ async function despertarBaseDeDatos(reintentosMaximos = 5, esperaSegundos = 3) {
 }
 
 // Interceptar la conexión para que ejecute el Wake-Up call 
-// justo cuando los módulos index.js o getonboard.js importen este archivo
+// justo cuando los módulos chumi.js o getonboard.js importen este archivo
 despertarBaseDeDatos().catch(() => process.exit(1));
 
 // Exporta el pool para ser utilizado en otros modulos

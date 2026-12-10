@@ -40,6 +40,6 @@ jobs:
           DB_NAME: ${{ secrets.DB_NAME }}
         run: |
           echo "Iniciando extracción de Chumi Jobs..."
-          node index.js
+          npm run ingesta:chumi
           echo "Iniciando extracción de GetOnBoard..."
-          node getonboard.js
+          npm run ingesta:getonboard
