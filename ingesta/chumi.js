@@ -56,6 +56,7 @@ async function obtenerDetalleOferta(url) {
     const tecnologias = extraerTecnologias(texto);
     return {
         titulo: publicacion.title,
+        empresa: publicacion.hiringOrganization?.name,
         tecnologias,
         habilidadesBlandas: extraerHabilidadesBlandas(descripcion),
         fechaPublicacion: fechaPublicadaEnChile(publicacion.datePosted),
@@ -63,9 +64,13 @@ async function obtenerDetalleOferta(url) {
     };
 }
 
-async function ejecutarPipeline(pool) {
+async function descargarListadoChumi() {
     const respuesta = await axios.get(LISTADO_CHILE, { timeout: 15000 });
-    const enlaces = obtenerEnlaces(respuesta.data);
+    return obtenerEnlaces(respuesta.data);
+}
+
+async function ejecutarPipeline(pool) {
+    const enlaces = await descargarListadoChumi();
     console.log(`Chumi: ${enlaces.size} fichas propias en el listado público de Chile.`);
 
     let fallos = 0;
@@ -121,4 +126,4 @@ if (require.main === module) {
         .finally(() => pool.end());
 }
 
-module.exports = { ejecutarPipeline };
+module.exports = { descargarListadoChumi, obtenerDetalleOferta, ejecutarPipeline };

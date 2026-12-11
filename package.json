@@ -6,6 +6,7 @@
   "scripts": {
     "ingesta:chumi": "node ingesta/chumi.js",
     "ingesta:getonboard": "node ingesta/getonboard.js",
+    "piloto:corporativas": "node ingesta/piloto-corporativas.js",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "repository": {

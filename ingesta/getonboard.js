@@ -24,9 +24,11 @@ const categorias = [
 ];
 const TAMANO_PAGINA = 100;
 
-async function descargarOfertas() {
+async function descargarOfertas({ incluirEmpresa = false } = {}) {
     const observadas = new Set();
     const ofertas = new Map();
+    const expansiones = ['tags', 'location_tenants'];
+    if (incluirEmpresa) expansiones.push('company');
 
     for (const categoria of categorias) {
         const url = `https://www.getonbrd.com/api/v0/categories/${categoria}/jobs`;
@@ -35,7 +37,7 @@ async function descargarOfertas() {
 
         for (let pagina = 1; pagina <= (totalPaginas ?? 1); pagina++) {
             const { data } = await axios.get(url, {
-                params: { page: pagina, per_page: TAMANO_PAGINA, 'expand[]': ['tags', 'location_tenants'] },
+                params: { page: pagina, per_page: TAMANO_PAGINA, 'expand[]': expansiones },
                 timeout: 15000
             });
             const total = data?.meta?.total_pages;
@@ -76,9 +78,10 @@ async function descargarOfertas() {
                 ].filter(Boolean).join(' ');
                 const texto = cheerio.load(descripcion, null, false).text();
                 const tecnologias = extraerTecnologias([atributos.title, texto, ...tags].join(' '));
-                if (tecnologias.length) {
+                if (tecnologias.length || incluirEmpresa) {
                     ofertas.set(enlace, {
                         titulo: atributos.title,
+                        empresa: atributos.company?.data?.attributes?.name,
                         tecnologias,
                         habilidadesBlandas: extraerHabilidadesBlandas([texto, ...tags].join(' ')),
                         fechaPublicacion: fechaPublicadaEnChile(atributos.published_at),
@@ -154,4 +157,4 @@ if (require.main === module) {
         .finally(() => pool.end());
 }
 
-module.exports = { ejecutarPipelineGetOnBoard };
+module.exports = { descargarOfertas, ejecutarPipelineGetOnBoard };

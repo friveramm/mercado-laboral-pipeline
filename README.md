@@ -256,6 +256,15 @@ python -m streamlit run analisis/main.py
 
 El despliegue existente de Streamlit puede seguir apuntando a `dashboard.py` en la raíz. Para ejecutar el análisis por consola, usa `python analisis/analytics.py`.
 
+### Piloto de bolsas corporativas
+
+```bash
+npm run piloto:corporativas
+```
+
+El piloto consulta Checkr y Topsort en Greenhouse, y Fintual y Xepelin en Lever. Filtra avisos con evidencia de ubicación en Chile y cargos TI mediante reglas sobre el título. Muestra cobertura de tecnologías, habilidades blandas y experiencia, y compara cada aviso con el listado actual de Chumi y GetOnBoard. Funciona con las APIs y fichas públicas y no escribe en PostgreSQL.
+
+La comparación usa empresa y título normalizados. El piloto muestra los enlaces de ambos avisos para revisar cada posible duplicado. Entre los avisos sin coincidencia puede haber republicaciones con otro título o nombre de empresa. Los resultados se muestran en consola.
   
 
 ---
