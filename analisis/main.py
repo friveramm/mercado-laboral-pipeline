@@ -163,7 +163,7 @@ if ofertas.empty:
 
 todos_los_portales = "Todos los portales"
 todas_las_categorias = "Todas las categorías"
-with st.container(horizontal=True, gap='small'):
+with st.container(horizontal=True, gap='small', key='filtros_mercado'):
     portal = st.selectbox("Portal de empleo", [todos_los_portales, *sorted(ofertas['portal'].dropna().unique())])
     if portal != todos_los_portales:
         ofertas = ofertas.loc[ofertas['portal'] == portal]
@@ -274,7 +274,7 @@ with buscador:
 
         mostrar_ofertas(visibles)
         if paginas > 1:
-            with st.container(horizontal=True, gap='small', vertical_alignment='center'):
+            with st.container(horizontal=True, gap='small', vertical_alignment='center', key='paginacion_ofertas'):
                 st.button("Anterior", icon=":material/chevron_left:", disabled=pagina == 1,
                           on_click=mover_pagina_ofertas, args=(-1,))
                 st.caption(f"Página {pagina} de {paginas}")
