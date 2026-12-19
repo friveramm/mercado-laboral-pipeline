@@ -7,6 +7,11 @@ const { extraerExperiencia } = require('./experiencia');
 
 const LISTADO_CHILE = 'https://chumi-it.com/empleos/chile';
 const ORIGEN_CHUMI = new URL(LISTADO_CHILE).origin;
+// Identifica las peticiones con un navegador común, como hacía la versión anterior.
+const ENCABEZADOS_NAVEGADOR = {
+    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.0.0 Safari/537.36',
+    'Accept-Language': 'es-CL,es;q=0.9'
+};
 const esperar = (ms) => new Promise(resolve => setTimeout(resolve, ms));
 
 function obtenerEnlaces(html) {
@@ -36,6 +41,7 @@ function obtenerEnlaces(html) {
 
 async function obtenerDetalleOferta(url) {
     const respuesta = await axios.get(url, {
+        headers: ENCABEZADOS_NAVEGADOR,
         timeout: 15000,
         validateStatus: status => status === 200 || status === 410
     });
@@ -65,7 +71,7 @@ async function obtenerDetalleOferta(url) {
 }
 
 async function descargarListadoChumi() {
-    const respuesta = await axios.get(LISTADO_CHILE, { timeout: 15000 });
+    const respuesta = await axios.get(LISTADO_CHILE, { headers: ENCABEZADOS_NAVEGADOR, timeout: 15000 });
     return obtenerEnlaces(respuesta.data);
 }
 
