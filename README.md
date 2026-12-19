@@ -24,7 +24,7 @@ Plataforma automatizada (DataOps) diseñada para extraer, procesar y visualizar 
 
 * **Data Ingestion Híbrida:** Extracción de datos combinada utilizando Web Scraping (Cheerio/Axios) para sitios estáticos y peticiones HTTP complejas para la API REST de GetOnBoard con paginación dinámica.
 
-* **Orquestación y CI/CD:** Automatización total del flujo de trabajo utilizando GitHub Actions (Cron Jobs). El servidor en la nube se levanta diariamente de forma efímera para ejecutar los scripts de Node.js, poblar la base de datos y actualizar el dashboard sin intervención humana.
+* **Orquestación y CI/CD:** Automatización total del flujo de trabajo utilizando GitHub Actions (Cron Jobs). El servidor en la nube se levanta diariamente de forma efímera para ejecutar la ingesta de GetOnBoard y poblar la base de datos sin intervención humana. Chumi se actualiza de forma manual (ver «Ingesta de Chumi»).
 
 * **Sincronización de Estados (State Reconciliation):** Algoritmo de mantenimiento de base de datos que detecta y marca automáticamente las ofertas como "cerradas" comparando marcas de tiempo (timestamps) de la última ejecución, manteniendo el historial intacto.
 
@@ -241,6 +241,18 @@ npm run ingesta:chumi
 npm run ingesta:getonboard
 
 ```
+
+  
+
+#### Ingesta de Chumi
+
+Chumi rechaza con HTTP 403 las peticiones desde los servidores de GitHub Actions, por lo que el workflow diario solo ejecuta GetOnBoard. Para actualizar Chumi, ejecuta desde una red doméstica:
+
+```bash
+./scripts/ingesta-chumi.sh
+```
+
+El script usa las credenciales de `.env`, cierra la ventana solo si termina bien y la mantiene abierta si falla. Para abrirlo con doble clic, crea un lanzador `.desktop` local con `Exec` apuntando al script y `Terminal=true`; no lo versiones, porque contiene rutas del equipo. Mientras no se ejecute, las ofertas de Chumi no se actualizan ni se cierran.
 
   
 
