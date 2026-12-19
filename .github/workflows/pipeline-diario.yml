@@ -30,17 +30,25 @@ jobs:
       - name: Instalar dependencias
         run: npm install axios cheerio pg dotenv
 
-      # Ejecuta el scraper de Chumi y el consumidor de API de GetOnBoard
+      # Ejecuta el scraper de Chumi
       # Inyecta las variables de entorno desde los secretos del repositorio de forma segura
-      - name: Ejecutar procesos de ingesta de datos
+      - name: Ingestar Chumi
         env:
           DB_USER: ${{ secrets.DB_USER }}
           DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
           DB_HOST: ${{ secrets.DB_HOST }}
           DB_PORT: ${{ secrets.DB_PORT }}
           DB_NAME: ${{ secrets.DB_NAME }}
-        run: |
-          echo "Iniciando extracción de Chumi Jobs..."
-          npm run ingesta:chumi
-          echo "Iniciando extracción de GetOnBoard..."
-          npm run ingesta:getonboard
+        run: npm run ingesta:chumi
+
+      # Ejecuta el consumidor de API de GetOnBoard aunque Chumi falle.
+      # El job sigue marcándose como fallido si cualquiera de las fuentes falla.
+      - name: Ingestar GetOnBoard
+        if: ${{ !cancelled() }}
+        env:
+          DB_USER: ${{ secrets.DB_USER }}
+          DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
+          DB_HOST: ${{ secrets.DB_HOST }}
+          DB_PORT: ${{ secrets.DB_PORT }}
+          DB_NAME: ${{ secrets.DB_NAME }}
+        run: npm run ingesta:getonboard
