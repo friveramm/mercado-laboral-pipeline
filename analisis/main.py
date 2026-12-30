@@ -173,7 +173,7 @@ with st.container(horizontal=True, gap='small', key='filtros_mercado'):
 area = ofertas if categoria == todas_las_categorias else ofertas.loc[ofertas['categoria_rol'] == categoria]
 fecha_reciente = area['fecha_extraccion'].max()
 if pd.notna(fecha_reciente):
-    st.caption(f"Última extracción: {fecha_reciente:%d/%m/%Y} · [Chumi](https://chumi-it.com/empleos/chile) y [Get on Board](https://www.getonbrd.cl/jobs)")
+    st.caption(f"Última extracción: {fecha_reciente:%d/%m/%Y} · [Get on Board](https://www.getonbrd.cl/jobs)")
 
 panorama, tecnologias_tab, habilidades_tab, buscador = st.tabs(
     ["Panorama", "Tecnologías", "Habilidades", "Ofertas"]
