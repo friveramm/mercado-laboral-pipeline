@@ -6,9 +6,9 @@ from sqlalchemy.engine import URL
 from dotenv import load_dotenv
 
 if __package__:
-    from .clasificacion_roles import categorizar_rol
+    from .clasificacion_roles import categorizar_rol, unificar_tecnologias
 else:
-    from clasificacion_roles import categorizar_rol
+    from clasificacion_roles import categorizar_rol, unificar_tecnologias
 
 # Carga las variables de entorno desde el archivo .env
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
@@ -50,6 +50,7 @@ def ejecutar_analisis():
     df = pd.read_sql(query, engine)
 
     print("Normalizando y categorizando roles...\n")
+    df['tecnologias_requeridas'] = df['tecnologias_requeridas'].map(unificar_tecnologias)
     df['categoria_rol'] = df['titulo'].apply(categorizar_rol)
 
     print("DISTRIBUCION DEL MERCADO POR CATEGORIA:")

@@ -7,6 +7,17 @@ def normalizar_texto(texto):
     return ''.join(letra for letra in normalizado if not unicodedata.combining(letra))
 
 
+# Nombres distintos que designan una misma tecnología.
+EQUIVALENCIAS_TECNOLOGIAS = {'ai': 'ia'}
+
+
+def unificar_tecnologias(nombres):
+    """Reemplaza los equivalentes y evita contar dos veces una tecnología por oferta."""
+    if not isinstance(nombres, list):
+        return nombres
+    return list(dict.fromkeys(EQUIVALENCIAS_TECNOLOGIAS.get(nombre, nombre) for nombre in nombres))
+
+
 # Las primeras reglas tienen prioridad cuando el título identifica más de un área.
 REGLAS_ROLES = (
     ('Ciberseguridad', (

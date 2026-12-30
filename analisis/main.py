@@ -10,12 +10,12 @@ from sqlalchemy.engine import URL
 from dotenv import load_dotenv
 
 if __package__:
-    from .clasificacion_roles import categorizar_rol, normalizar_texto
+    from .clasificacion_roles import categorizar_rol, normalizar_texto, unificar_tecnologias
 else:
     carpeta_analisis = str(Path(__file__).resolve().parent)
     sys.path.insert(0, carpeta_analisis)
     try:
-        from clasificacion_roles import categorizar_rol, normalizar_texto
+        from clasificacion_roles import categorizar_rol, normalizar_texto, unificar_tecnologias
     finally:
         sys.path.remove(carpeta_analisis)
 
@@ -50,6 +50,8 @@ def cargar_y_procesar_datos():
     for columna in ('experiencia_min_anios', 'experiencia_max_anios'):
         if columna not in df:
             df[columna] = pd.NA
+
+    df['tecnologias_requeridas'] = df['tecnologias_requeridas'].map(unificar_tecnologias)
 
     # Categorizacion
     df['categoria_rol'] = df['titulo'].apply(categorizar_rol)

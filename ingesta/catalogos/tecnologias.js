@@ -38,11 +38,12 @@ const DICCIONARIO_TECNOLOGIAS = [
     'power platform', 'power apps', 'power automate',
 
     // Inteligencia Artificial & LLMs
-    'ia', 'ai', 'chatgpt', 'gpt', 'claude', 'anthropic', 'rag', 'gemini',
+    'ia', 'chatgpt', 'gpt', 'claude', 'anthropic', 'rag', 'gemini',
     'langchain', 'langgraph', 'github copilot', 'n8n'
 ];
 
 const ALIAS_TECNOLOGIAS = {
+    ia: ['ai'],
     'node.js': ['node', 'nodejs', 'node js'],
     go: ['golang'],
     gcp: ['google cloud', 'google cloud platform'],
