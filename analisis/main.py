@@ -93,14 +93,12 @@ def experiencia_visible(minimo, maximo):
     return f"Al menos {inicio} {'año' if minimo == 1 else 'años'}"
 
 
-def mostrar_ranking(conteo, variante, descripcion, total=None):
+def mostrar_ranking(conteo, descripcion, total):
     maximo = conteo.max()
     filas = []
     for nombre, cantidad in conteo.items():
-        valor = numero_chileno(cantidad)
-        if total:
-            porcentaje = f"{cantidad / total:.1%}".replace('.', ',')
-            valor = f"{valor} ({porcentaje})"
+        porcentaje = f"{cantidad / total:.1%}".replace('.', ',')
+        valor = f"{numero_chileno(cantidad)} ({porcentaje})"
         ancho = cantidad / maximo * 100
         filas.append(
             f'<li class="mercado-ranking__fila">'
@@ -110,7 +108,7 @@ def mostrar_ranking(conteo, variante, descripcion, total=None):
             f'<span class="mercado-ranking__valor">{valor}</span></li>'
         )
     st.html(
-        f'<ol class="mercado-ranking mercado-ranking--{variante}" role="list" '
+        '<ol class="mercado-ranking" role="list" '
         f'aria-label="{escape(descripcion)}">{"".join(filas)}</ol>'
     )
 
@@ -120,6 +118,28 @@ def etiquetas(nombres, descripcion, variante):
     return (
         f'<ul class="mercado-etiquetas mercado-etiquetas--{variante}" role="list" '
         f'aria-label="{descripcion}">{elementos}</ul>'
+    )
+
+
+def encabezado(titulo, detalle):
+    st.html(
+        f'<header class="mercado-seccion"><h2>{escape(titulo)}</h2>'
+        f'<p>{escape(detalle)}</p></header>'
+    )
+
+
+def mostrar_menciones(conteo, etiqueta, total, descripcion):
+    mostrar_ranking(conteo.head(10), descripcion, total=total)
+    with st.expander("Ver todos los datos"):
+        tabla = conteo.rename_axis(etiqueta).reset_index(name='Ofertas')
+        mostrar_tabla(tabla, total)
+
+
+def mostrar_tabla(tabla, total):
+    tabla['Porcentaje'] = tabla['Ofertas'] * 100 / total
+    st.dataframe(
+        tabla, hide_index=True, width='stretch',
+        column_config={'Porcentaje': st.column_config.NumberColumn(format="%.1f%%")},
     )
 
 
@@ -248,7 +268,11 @@ with panorama:
     tecnologias = menciones(area, 'tecnologias_requeridas')
     with st.container(horizontal=True, gap='small', key='resumen_indicadores'):
         st.metric("Ofertas abiertas", numero_chileno(len(area)), border=True, width='stretch')
-        st.metric("Área con más ofertas", roles.index[0], border=True, width='stretch')
+        if categoria == todas_las_categorias:
+            st.metric("Área con más ofertas", roles.index[0], border=True, width='stretch')
+        else:
+            participacion = f"{len(area) / len(ofertas):.1%}".replace('.', ',')
+            st.metric("Parte del total", participacion, border=True, width='stretch')
         st.metric(
             "Tecnología más mencionada",
             nombre_tecnologia(tecnologias.index[0]) if not tecnologias.empty else "—",
@@ -256,55 +280,53 @@ with panorama:
         )
     desglose = st.segmented_control("Desglosar ofertas por", ['Área', 'Experiencia'], default='Área') or 'Área'
     if desglose == 'Área':
-        st.subheader("Ofertas abiertas por área")
-        st.caption("Principales áreas del portal seleccionado. Los porcentajes se calculan sobre todas sus ofertas.")
-        mostrar_ranking(roles.head(8), 'areas', "Ofertas y porcentaje por área", total=len(ofertas))
-        with st.expander("Ver datos de todas las áreas"):
-            tabla_roles = roles.rename_axis('Área').reset_index(name='Ofertas')
-            tabla_roles['Porcentaje'] = tabla_roles['Ofertas'] * 100 / len(ofertas)
-            st.dataframe(
-                tabla_roles, hide_index=True, width='stretch',
-                column_config={'Porcentaje': st.column_config.NumberColumn(format="%.1f%%")},
-            )
+        encabezado(
+            "Ofertas abiertas por área",
+            f"Compara las principales áreas sobre {numero_chileno(len(ofertas))} ofertas, sin aplicar la categoría elegida.",
+        )
+        mostrar_ranking(roles.head(8), "Ofertas y porcentaje por área", total=len(ofertas))
+        with st.expander("Ver todos los datos"):
+            mostrar_tabla(roles.rename_axis('Área').reset_index(name='Ofertas'), len(ofertas))
     elif desglose == 'Experiencia':
-        st.subheader("Experiencia solicitada (años)")
         minimos = pd.to_numeric(area['experiencia_min_anios'], errors='coerce').dropna()
+        sin_dato = len(area) - len(minimos)
+        encabezado(
+            "Experiencia mínima solicitada",
+            f"Porcentajes sobre {numero_chileno(len(minimos))} ofertas con dato; "
+            f"{numero_chileno(sin_dato)} no lo informan.",
+        )
         if minimos.empty:
             st.info("No hay requisitos de experiencia cuantificados para esta selección.")
         else:
             tramos = pd.cut(
                 minimos, bins=[0, 0.1, 2, 4, 6, 10, float('inf')], right=False,
-                labels=['0', '0 < x < 2', '2 ≤ x < 4', '4 ≤ x < 6', '6 ≤ x < 10', 'x ≥ 10'],
+                labels=['Sin experiencia', 'Menos de 2 años', '2 a menos de 4 años',
+                        '4 a menos de 6 años', '6 a menos de 10 años', '10 años o más'],
             )
             conteo = tramos.value_counts(sort=False)
-            sin_dato = len(area) - len(minimos)
-            st.caption(
-                f"{numero_chileno(len(minimos))} ofertas con dato · {numero_chileno(sin_dato)} sin dato. "
-                "x es el mínimo de años de experiencia solicitado."
-            )
-            mostrar_ranking(conteo[conteo.gt(0)], 'experiencia', 'Ofertas por años mínimos de experiencia', total=len(minimos))
+            mostrar_ranking(conteo[conteo.gt(0)], 'Ofertas por años mínimos de experiencia', total=len(minimos))
 
 with tecnologias_tab:
-    st.subheader("Tecnologías más mencionadas")
-    st.caption(f"{numero_chileno(len(area))} ofertas en la selección.")
+    encabezado(
+        "Tecnologías más mencionadas",
+        f"Porcentaje de las {numero_chileno(len(area))} ofertas que menciona cada una.",
+    )
     tecnologias_area = menciones(area, 'tecnologias_requeridas').rename(index=nombre_tecnologia)
     if tecnologias_area.empty:
         st.info("No hay menciones de tecnologías en esta selección.")
     else:
-        mostrar_ranking(tecnologias_area.head(10), 'tecnologias', "Número de ofertas por tecnología")
-        with st.expander("Ver datos de tecnologías"):
-            st.dataframe(tecnologias_area.rename_axis('Tecnología').reset_index(name='Ofertas'), hide_index=True)
+        mostrar_menciones(tecnologias_area, 'Tecnología', len(area), "Ofertas por tecnología")
 
 with habilidades_tab:
-    st.subheader("Habilidades blandas más mencionadas")
-    st.caption(f"{numero_chileno(len(area))} ofertas en la selección.")
+    encabezado(
+        "Habilidades blandas más mencionadas",
+        f"Porcentaje de las {numero_chileno(len(area))} ofertas que menciona cada una.",
+    )
     habilidades_area = menciones(area, 'habilidades_blandas').rename(index=str.capitalize)
     if habilidades_area.empty:
         st.info("No hay menciones de habilidades blandas en esta selección.")
     else:
-        mostrar_ranking(habilidades_area.head(10), 'habilidades', "Número de ofertas por habilidad blanda")
-        with st.expander("Ver datos de habilidades blandas"):
-            st.dataframe(habilidades_area.rename_axis('Habilidad').reset_index(name='Ofertas'), hide_index=True)
+        mostrar_menciones(habilidades_area, 'Habilidad', len(area), "Ofertas por habilidad blanda")
 
 with buscador:
     busqueda = st.text_input(

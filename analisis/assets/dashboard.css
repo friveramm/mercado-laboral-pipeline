@@ -20,6 +20,10 @@
 }
 .st-key-resumen_indicadores [data-testid="stMetricLabel"] p { font-size: 0.82rem; }
 [data-testid="stMetric"] { padding: 0.5rem 0.7rem; }
+@media (min-width: 641px) {
+    .st-key-resumen_indicadores { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .st-key-resumen_indicadores > * { width: 100%; min-width: 0; }
+}
 
 @media (max-width: 420px) {
     .st-key-filtros_mercado { flex-direction: column; gap: 0.45rem; }
@@ -87,15 +91,16 @@
     }
 }
 
-.mercado-ranking {
-    --barra: #638EB6;
+.mercado-seccion h2 { margin: 0; padding: 0; font-size: 1.25rem; line-height: 1.35; text-wrap: balance; }
+.mercado-seccion p { margin: 0.2rem 0 0; font-size: 0.87rem; line-height: 1.45; }
+
+[data-testid="stMainBlockContainer"] .mercado-ranking {
+    --barra: #5189BD;
     margin: 0;
-    padding-inline-start: 0;
+    padding: 0;
     list-style: none;
 }
-
-.mercado-ranking--tecnologias { --barra: #5189BD; }
-.mercado-ranking--habilidades { --barra: #369584; }
+[data-testid="stMainBlockContainer"] .mercado-ranking li { margin: 0; }
 
 .mercado-ranking__fila {
     display: grid;
@@ -136,12 +141,6 @@
     font-size: 0.92rem;
     font-weight: 650;
     font-variant-numeric: tabular-nums;
-}
-
-@media (min-width: 641px) {
-    .mercado-ranking--experiencia .mercado-ranking__fila {
-        grid-template-columns: 7.5rem minmax(2rem, 1fr) 6.5rem;
-    }
 }
 
 .mercado-ofertas {
