@@ -10,7 +10,7 @@
 
   
 
-Plataforma automatizada (DataOps) diseñada para extraer, procesar y visualizar ofertas de empleo tecnológico en Chile. El sistema integra ingesta de datos mediante Web Scraping (Chumi Jobs) y consumo de APIs REST (GetOnBoard), almacenamiento en una base de datos Serverless, y un dashboard analítico interactivo desplegado en la nube.
+Plataforma automatizada (DataOps) diseñada para extraer, procesar y visualizar ofertas de empleo tecnológico en Chile. El sistema integra ingesta de datos mediante la API REST de GetOnBoard, almacenamiento en una base de datos Serverless, y un dashboard analítico interactivo desplegado en la nube.
 
   
 
@@ -22,11 +22,11 @@ Plataforma automatizada (DataOps) diseñada para extraer, procesar y visualizar 
 
   
 
-* **Data Ingestion Híbrida:** Extracción de datos combinada utilizando Web Scraping (Cheerio/Axios) para sitios estáticos y peticiones HTTP complejas para la API REST de GetOnBoard con paginación dinámica.
+* **Ingesta vía API:** Consumo de la API REST de GetOnBoard por categorías, con paginación dinámica.
 
-* **Orquestación y CI/CD:** Automatización total del flujo de trabajo utilizando GitHub Actions (Cron Jobs). El servidor en la nube se levanta diariamente de forma efímera para ejecutar la ingesta de GetOnBoard y poblar la base de datos sin intervención humana. Chumi se actualiza de forma manual (ver «Ingesta de Chumi»).
+* **Orquestación y CI/CD:** Automatización total del flujo de trabajo utilizando GitHub Actions (Cron Jobs). El servidor en la nube se levanta diariamente de forma efímera para ejecutar la ingesta de GetOnBoard y poblar la base de datos sin intervención humana.
 
-* **Sincronización de Estados (State Reconciliation):** Algoritmo de mantenimiento de base de datos que detecta y marca automáticamente las ofertas como "cerradas" comparando marcas de tiempo (timestamps) de la última ejecución, manteniendo el historial intacto.
+* **Sincronización de Estados (State Reconciliation):** Algoritmo de mantenimiento de base de datos que detecta y marca automáticamente como "cerradas" las ofertas que ya no aparecen tras una descarga completa, manteniendo el historial intacto.
 
 * **Seguridad y Prevención SQLi:** Diseño de arquitectura segura donde las consultas a la base de datos están aisladas del input del usuario. El filtrado reactivo del buscador se realiza *in-memory* mediante Pandas, eliminando por diseño la superficie de ataque para vulnerabilidades de Inyección SQL.
 
@@ -204,7 +204,7 @@ Ejecuta esta consulta SQL en tu gestor de base de datos para crear la tabla requ
 
 CREATE TABLE ofertas_laborales (
     id SERIAL PRIMARY KEY,
-    portal VARCHAR(50) DEFAULT 'Chumi',
+    portal VARCHAR(50) DEFAULT 'GetOnBoard',
     url TEXT UNIQUE NOT NULL,
     titulo VARCHAR(255) NOT NULL,
     estado VARCHAR(50) DEFAULT 'abierta',
@@ -236,23 +236,9 @@ Para realizar la extracción de datos:
 
 ```bash
 
-npm run ingesta:chumi
-
 npm run ingesta:getonboard
 
 ```
-
-  
-
-#### Ingesta de Chumi
-
-Chumi rechaza con HTTP 403 las peticiones desde los servidores de GitHub Actions, por lo que el workflow diario solo ejecuta GetOnBoard. Para actualizar Chumi, ejecuta desde una red doméstica:
-
-```bash
-./scripts/ingesta-chumi.sh
-```
-
-El script usa las credenciales de `.env`, cierra la ventana solo si termina bien y la mantiene abierta si falla. Para abrirlo con doble clic, crea un lanzador `.desktop` local con `Exec` apuntando al script y `Terminal=true`; no lo versiones, porque contiene rutas del equipo. Mientras no se ejecute, las ofertas de Chumi no se actualizan ni se cierran.
 
   
 
@@ -274,7 +260,7 @@ El despliegue existente de Streamlit puede seguir apuntando a `dashboard.py` en 
 npm run piloto:corporativas
 ```
 
-El piloto consulta Checkr y Topsort en Greenhouse, y Fintual y Xepelin en Lever. Filtra avisos con evidencia de ubicación en Chile y cargos TI mediante reglas sobre el título. Muestra cobertura de tecnologías, habilidades blandas y experiencia, y compara cada aviso con el listado actual de Chumi y GetOnBoard. Funciona con las APIs y fichas públicas y no escribe en PostgreSQL.
+El piloto consulta Checkr y Topsort en Greenhouse, y Fintual y Xepelin en Lever. Filtra avisos con evidencia de ubicación en Chile y cargos TI mediante reglas sobre el título. Muestra cobertura de tecnologías, habilidades blandas y experiencia, y compara cada aviso con el listado actual de GetOnBoard. Funciona con las APIs públicas y no escribe en PostgreSQL.
 
 La comparación usa empresa y título normalizados. El piloto muestra los enlaces de ambos avisos para revisar cada posible duplicado. Entre los avisos sin coincidencia puede haber republicaciones con otro título o nombre de empresa. Los resultados se muestran en consola.
   
