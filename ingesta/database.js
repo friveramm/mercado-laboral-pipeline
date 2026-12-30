@@ -41,7 +41,7 @@ async function despertarBaseDeDatos(reintentosMaximos = 5, esperaSegundos = 3) {
 }
 
 // Interceptar la conexión para que ejecute el Wake-Up call 
-// justo cuando los módulos chumi.js o getonboard.js importen este archivo
+// justo cuando el módulo getonboard.js importe este archivo
 despertarBaseDeDatos().catch(() => process.exit(1));
 
 // Exporta el pool para ser utilizado en otros modulos

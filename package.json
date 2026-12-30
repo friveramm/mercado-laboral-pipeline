@@ -2,9 +2,8 @@
   "name": "mercado-laboral-pipeline",
   "version": "1.0.0",
   "description": "",
-  "main": "ingesta/chumi.js",
+  "main": "ingesta/getonboard.js",
   "scripts": {
-    "ingesta:chumi": "node ingesta/chumi.js",
     "ingesta:getonboard": "node ingesta/getonboard.js",
     "piloto:corporativas": "node ingesta/piloto-corporativas.js",
     "test": "echo \"Error: no test specified\" && exit 1"

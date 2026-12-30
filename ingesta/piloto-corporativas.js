@@ -1,6 +1,5 @@
 const axios = require('axios');
 const cheerio = require('cheerio');
-const { descargarListadoChumi, obtenerDetalleOferta } = require('./chumi');
 const { descargarOfertas } = require('./getonboard');
 const { extraerTecnologias } = require('./catalogos/tecnologias');
 const { extraerHabilidadesBlandas } = require('./catalogos/habilidades-blandas');
@@ -85,28 +84,17 @@ async function descargarBolsa(bolsa) {
     return { bolsa, recibidos: avisos.length, elegiblesChile, ofertas: [...ofertas.values()] };
 }
 
-async function descargarChumi() {
-    const ofertas = [];
-    for (const url of await descargarListadoChumi()) {
-        const oferta = await obtenerDetalleOferta(url);
-        if (!oferta.cerrada) ofertas.push({ ...oferta, url });
-    }
-    return ofertas;
-}
-
 async function ejecutarPiloto() {
-    const [corporativas, chumi, getonboard] = await Promise.all([
+    const [corporativas, getonboard] = await Promise.all([
         Promise.all(bolsas.map(descargarBolsa)),
-        descargarChumi(),
         descargarOfertas({ incluirEmpresa: true })
     ]);
     const referencias = [
-        ...chumi,
         ...[...getonboard.ofertas].map(([url, oferta]) => ({ ...oferta, url }))
     ];
     const referenciasPorClave = Map.groupBy(referencias, claveOferta);
     referenciasPorClave.delete(null);
-    console.log(`Referencia abierta: ${chumi.length} Chumi y ${getonboard.ofertas.size} GetOnBoard.`);
+    console.log(`Referencia abierta: ${getonboard.ofertas.size} GetOnBoard.`);
     console.log(`Avisos de referencia sin empresa o título: ${referencias.filter(oferta => !claveOferta(oferta)).length}.`);
     console.table(corporativas.map(({ bolsa, recibidos, elegiblesChile, ofertas }) => ({
         bolsa: `${bolsa.plataforma} / ${bolsa.empresa}`,
