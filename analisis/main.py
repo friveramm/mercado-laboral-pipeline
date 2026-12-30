@@ -65,6 +65,8 @@ NOMBRES_TECNOLOGIAS = {
     'nestjs': 'NestJS', 'node.js': 'Node.js', 'openai': 'OpenAI', 'php': 'PHP',
     'postgresql': 'PostgreSQL', 'power bi': 'Power BI', 'qa': 'QA',
     'sap': 'SAP', 'sql': 'SQL', 'sql server': 'SQL Server', 'typescript': 'TypeScript',
+    'aws lambda': 'AWS Lambda', 'bigquery': 'BigQuery', 'devsecops': 'DevSecOps', 'gitlab': 'GitLab',
+    'gitlab ci': 'GitLab CI', 'gke': 'GKE', 'graphql': 'GraphQL', 'pyspark': 'PySpark',
 }
 
 
@@ -113,7 +115,15 @@ def mostrar_ranking(conteo, variante, descripcion, total=None):
     )
 
 
-def mostrar_ofertas(ofertas):
+def etiquetas(nombres, descripcion, variante):
+    elementos = ''.join(f'<li>{escape(nombre)}</li>' for nombre in nombres)
+    return (
+        f'<ul class="mercado-etiquetas mercado-etiquetas--{variante}" role="list" '
+        f'aria-label="{descripcion}">{elementos}</ul>'
+    )
+
+
+def mostrar_ofertas(ofertas, mostrar_portal):
     tarjetas = []
     for fila in ofertas.itertuples(index=False):
         titulo = escape(fila.titulo)
@@ -123,31 +133,76 @@ def mostrar_ofertas(ofertas):
             enlace = None
         if enlace and enlace.scheme in ('http', 'https') and enlace.netloc:
             titulo = f'<a href="{escape(fila.url)}" target="_blank" rel="noopener noreferrer">{titulo}</a>'
-        publicada = (
+
+        datos = [escape(fila.portal)] if mostrar_portal else []
+        datos.append(
             f"Publicada el {fila.fecha_publicacion:%d/%m/%Y}"
             if pd.notna(fila.fecha_publicacion) else "Fecha de publicación no disponible"
         )
-        fechas = f'<span>{publicada}</span>'
-        if pd.notna(fila.fecha_extraccion):
-            fechas += f'<span>Extraída el {fila.fecha_extraccion:%d/%m/%Y}</span>'
-
-        detalles = []
-        if isinstance(fila.tecnologias_requeridas, list) and fila.tecnologias_requeridas:
-            nombres = escape(', '.join(map(nombre_tecnologia, fila.tecnologias_requeridas)))
-            detalles.append(f'<dt>Tecnologías</dt><dd>{nombres}</dd>')
-        if isinstance(fila.habilidades_blandas, list) and fila.habilidades_blandas:
-            habilidades = escape(', '.join(fila.habilidades_blandas))
-            detalles.append(f'<dt>Habilidades blandas</dt><dd>{habilidades}</dd>')
         if pd.notna(fila.experiencia_min_anios):
-            experiencia = experiencia_visible(fila.experiencia_min_anios, fila.experiencia_max_anios)
-            detalles.append(f'<dt>Experiencia solicitada</dt><dd>{experiencia}</dd>')
-        contenido = f'<dl>{"".join(detalles)}</dl>' if detalles else ''
+            datos.append(experiencia_visible(fila.experiencia_min_anios, fila.experiencia_max_anios))
+
+        contenido = ''
+        if isinstance(fila.tecnologias_requeridas, list) and fila.tecnologias_requeridas:
+            nombres = map(nombre_tecnologia, fila.tecnologias_requeridas)
+            contenido += etiquetas(nombres, "Tecnologías", 'tecnologias')
+        if isinstance(fila.habilidades_blandas, list) and fila.habilidades_blandas:
+            nombres = map(str.capitalize, fila.habilidades_blandas)
+            contenido += etiquetas(nombres, "Habilidades blandas", 'habilidades')
+
+        metadatos = ''.join(f'<span>{dato}</span>' for dato in datos)
         tarjetas.append(
             f'<article class="mercado-oferta"><h4>{titulo}</h4>'
-            f'<p class="mercado-oferta__datos"><span>{escape(fila.portal)}</span>{fechas}</p>'
-            f'{contenido}</article>'
+            f'<p class="mercado-oferta__datos">{metadatos}</p>{contenido}</article>'
         )
     st.html(f'<div class="mercado-ofertas">{"".join(tarjetas)}</div>')
+
+
+CUALQUIER_EXPERIENCIA = "Cualquiera"
+TRAMOS_EXPERIENCIA = {
+    "Sin experiencia previa": lambda minimo: minimo.eq(0),
+    "Hasta 2 años": lambda minimo: minimo.le(2),
+    "Más de 2 y hasta 4 años": lambda minimo: minimo.gt(2) & minimo.le(4),
+    "Más de 4 años": lambda minimo: minimo.gt(4),
+    "Sin dato de experiencia": lambda minimo: minimo.isna(),
+}
+CUALQUIER_FECHA = "Cualquier fecha"
+ANTIGUEDADES = {"Últimos 7 días": 7, "Últimos 30 días": 30, "Últimos 90 días": 90}
+# Cada orden indica la columna y si es ascendente.
+ORDENES = {
+    "Más recientes": ('fecha_publicacion', False),
+    "Más antiguas": ('fecha_publicacion', True),
+    "Menor experiencia": ('experiencia_min_anios', True),
+    "Mayor experiencia": ('experiencia_min_anios', False),
+}
+
+
+def contiene_alguna(columna, elegidas):
+    elegidas = set(elegidas)
+    return columna.map(lambda valores: isinstance(valores, list) and not elegidas.isdisjoint(valores))
+
+
+def filtrar_ofertas(ofertas, tecnologias, habilidades, experiencia, antiguedad, hoy):
+    """Aplica en conjunto los filtros; dentro de cada lista basta una coincidencia."""
+    if tecnologias:
+        ofertas = ofertas.loc[contiene_alguna(ofertas['tecnologias_requeridas'], tecnologias)]
+    if habilidades:
+        ofertas = ofertas.loc[contiene_alguna(ofertas['habilidades_blandas'], habilidades)]
+    if experiencia in TRAMOS_EXPERIENCIA:
+        minimos = pd.to_numeric(ofertas['experiencia_min_anios'], errors='coerce')
+        ofertas = ofertas.loc[TRAMOS_EXPERIENCIA[experiencia](minimos)]
+    if antiguedad in ANTIGUEDADES:
+        publicadas = pd.to_datetime(ofertas['fecha_publicacion'], errors='coerce')
+        ofertas = ofertas.loc[publicadas.ge(hoy - pd.Timedelta(days=ANTIGUEDADES[antiguedad]))]
+    return ofertas
+
+
+def limpiar_filtros_ofertas():
+    st.session_state.update(
+        busqueda_ofertas='', filtro_tecnologias=[], filtro_habilidades=[],
+        filtro_experiencia=CUALQUIER_EXPERIENCIA, filtro_antiguedad=CUALQUIER_FECHA,
+        orden_ofertas=next(iter(ORDENES)),
+    )
 
 
 def mover_pagina_ofertas(paso):
@@ -163,14 +218,22 @@ if ofertas.empty:
     st.info("No hay ofertas abiertas para mostrar.")
     st.stop()
 
+# Las opciones usan todas las ofertas para conservar la elección al cambiar de categoría.
+opciones_tecnologias = sorted(menciones(ofertas, 'tecnologias_requeridas').index, key=lambda n: nombre_tecnologia(n).casefold())
+opciones_habilidades = sorted(menciones(ofertas, 'habilidades_blandas').index, key=normalizar_texto)
+
 todos_los_portales = "Todos los portales"
 todas_las_categorias = "Todas las categorías"
+portales = sorted(ofertas['portal'].dropna().unique())
 with st.container(horizontal=True, gap='small', key='filtros_mercado'):
-    portal = st.selectbox("Portal de empleo", [todos_los_portales, *sorted(ofertas['portal'].dropna().unique())])
+    # El selector de portal solo aporta cuando existe más de una fuente.
+    portal = todos_los_portales
+    if len(portales) > 1:
+        portal = st.selectbox("Portal de empleo", [todos_los_portales, *portales])
     if portal != todos_los_portales:
         ofertas = ofertas.loc[ofertas['portal'] == portal]
     roles = ofertas['categoria_rol'].value_counts()
-    categoria = st.selectbox("Categoría de rol", [todas_las_categorias, *sorted(roles.index)])
+    categoria = st.selectbox("Categoría de rol", [todas_las_categorias, *sorted(roles.index)], width=420)
 
 area = ofertas if categoria == todas_las_categorias else ofertas.loc[ofertas['categoria_rol'] == categoria]
 fecha_reciente = area['fecha_extraccion'].max()
@@ -247,11 +310,22 @@ with buscador:
     busqueda = st.text_input(
         "Busca por cargo, tecnología o habilidad blanda",
         placeholder="Por ejemplo, Python o comunicación…",
+        key='busqueda_ofertas',
     ).strip()
-    criterios = (portal, categoria, busqueda)
-    if st.session_state.get('criterios_ofertas') != criterios:
-        st.session_state.criterios_ofertas = criterios
-        st.session_state.pagina_ofertas = 1
+    with st.container(horizontal=True, gap='small', key='filtros_ofertas'):
+        elegidas_tecnologias = st.multiselect(
+            "Tecnologías", opciones_tecnologias, format_func=nombre_tecnologia,
+            placeholder="Todas", key='filtro_tecnologias',
+        )
+        elegidas_habilidades = st.multiselect(
+            "Habilidades blandas", opciones_habilidades, format_func=str.capitalize,
+            placeholder="Todas", key='filtro_habilidades',
+        )
+        experiencia = st.selectbox(
+            "Experiencia mínima", [CUALQUIER_EXPERIENCIA, *TRAMOS_EXPERIENCIA], key='filtro_experiencia',
+        )
+        antiguedad = st.selectbox("Publicadas", [CUALQUIER_FECHA, *ANTIGUEDADES], key='filtro_antiguedad')
+
     resultados = area
     if busqueda:
         termino = normalizar_texto(busqueda)
@@ -259,22 +333,46 @@ with buscador:
         coincide_tecnologia = area['tecnologias_requeridas'].map(normalizar_texto).str.contains(termino, regex=False)
         coincide_habilidad = area['habilidades_blandas'].map(normalizar_texto).str.contains(termino, regex=False)
         resultados = area.loc[coincide_titulo | coincide_tecnologia | coincide_habilidad]
+    hoy = pd.Timestamp.now(tz='America/Santiago').tz_localize(None).normalize()
+    resultados = filtrar_ofertas(
+        resultados, elegidas_tecnologias, elegidas_habilidades, experiencia, antiguedad, hoy,
+    )
+    hay_filtros = bool(
+        busqueda or elegidas_tecnologias or elegidas_habilidades
+        or experiencia != CUALQUIER_EXPERIENCIA or antiguedad != CUALQUIER_FECHA
+    )
+
+    with st.container(horizontal=True, gap='small', vertical_alignment='center', key='barra_resultados'):
+        total = len(resultados)
+        st.markdown(f"**{numero_chileno(total)}** {'oferta' if total == 1 else 'ofertas'}", width='stretch')
+        if hay_filtros:
+            st.button("Limpiar filtros", icon=":material/filter_alt_off:", type='tertiary',
+                      on_click=limpiar_filtros_ofertas, width='content')
+        orden = st.selectbox(
+            "Ordenar por", list(ORDENES), key='orden_ofertas', label_visibility='collapsed', width=210,
+        )
+
+    criterios = (portal, categoria, busqueda, tuple(elegidas_tecnologias), tuple(elegidas_habilidades),
+                 experiencia, antiguedad, orden)
+    if st.session_state.get('criterios_ofertas') != criterios:
+        st.session_state.criterios_ofertas = criterios
+        st.session_state.pagina_ofertas = 1
 
     if resultados.empty:
-        st.info("No se encontraron ofertas. Prueba otro término o cambia el portal.")
+        st.info("Ninguna oferta cumple estos criterios. Quita algún filtro o cambia la categoría.")
     else:
-        resultados = resultados.sort_values(['fecha_publicacion', 'fecha_extraccion'], ascending=False)
+        columna, ascendente = ORDENES[orden]
+        resultados = resultados.sort_values(
+            [columna, 'fecha_extraccion'], ascending=[ascendente, False], na_position='last',
+        )
         por_pagina = 8
         paginas = (len(resultados) + por_pagina - 1) // por_pagina
         pagina = min(st.session_state.get('pagina_ofertas', 1), paginas)
-        if paginas > 1:
-            st.session_state.pagina_ofertas = pagina
-            pagina = st.selectbox("Página de resultados", range(1, paginas + 1), key='pagina_ofertas')
+        st.session_state.pagina_ofertas = pagina
         inicio = (pagina - 1) * por_pagina
         visibles = resultados.iloc[inicio:inicio + por_pagina]
-        st.caption(f"Ofertas {inicio + 1}–{inicio + len(visibles)} de {numero_chileno(len(resultados))}")
 
-        mostrar_ofertas(visibles)
+        mostrar_ofertas(visibles, mostrar_portal=len(portales) > 1)
         if paginas > 1:
             with st.container(horizontal=True, gap='small', vertical_alignment='center', key='paginacion_ofertas'):
                 st.button("Anterior", icon=":material/chevron_left:", disabled=pagina == 1,
