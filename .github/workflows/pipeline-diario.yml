@@ -2,9 +2,11 @@ name: Pipeline de Analisis de Mercado Laboral
 
 # Define gatillos de ejecución del flujo de trabajo
 on:
-  # Ejecuta la ingesta cada mañana según la hora local de Santiago.
+  # Ejecuta la ingesta dos veces al día según la hora local de Santiago.
   schedule:
     - cron: '15 7 * * *'
+      timezone: 'America/Santiago'
+    - cron: '15 19 * * *'
       timezone: 'America/Santiago'
   # Permite ejecución manual desde la interfaz web de GitHub para pruebas
   workflow_dispatch:

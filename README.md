@@ -24,7 +24,7 @@ Plataforma automatizada (DataOps) diseñada para extraer, procesar y visualizar 
 
 * **Ingesta vía API:** Consumo de la API REST de GetOnBoard por categorías, con paginación dinámica.
 
-* **Orquestación y CI/CD:** Automatización total del flujo de trabajo utilizando GitHub Actions (Cron Jobs). El servidor en la nube se levanta diariamente de forma efímera para ejecutar la ingesta de GetOnBoard y poblar la base de datos sin intervención humana.
+* **Orquestación y CI/CD:** Automatización total del flujo de trabajo utilizando GitHub Actions (Cron Jobs). El servidor en la nube se levanta dos veces al día de forma efímera para ejecutar la ingesta de GetOnBoard y poblar la base de datos sin intervención humana.
 
 * **Sincronización de Estados (State Reconciliation):** Algoritmo de mantenimiento de base de datos que detecta y marca automáticamente como "cerradas" las ofertas que ya no aparecen tras una descarga completa, manteniendo el historial intacto.
 
